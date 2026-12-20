@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob:">
+  <title>Meeting Notes</title>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <nav>
+    <div class="brand">Meeting Notes</div>
+    <button class="nav" data-view="home">Home</button>
+    <button class="nav" data-view="record">Live recording <span id="rec-dot" class="dot" hidden></span></button>
+    <button class="nav" data-view="notes">Meeting notes</button>
+    <button class="nav" data-view="ask">Ask AI</button>
+  </nav>
+
+  <main>
+    <section id="home">
+      <header>
+        <h1>Your meetings</h1>
+        <input id="search" type="search" placeholder="Search titles and notes" aria-label="Search meetings">
+      </header>
+      <div class="banner">
+        <div>
+          <strong>In a meeting now?</strong>
+          <p>Records your mic and the meeting audio. No bot joins the call.</p>
+        </div>
+        <button id="go-record" class="danger pill">Start recording</button>
+      </div>
+      <h2>Recent</h2>
+      <div id="list"></div>
+    </section>
+
+    <section id="record" hidden>
+      <header>
+        <div>
+          <input id="title" class="title-input" placeholder="Meeting title" aria-label="Meeting title">
+          <div id="timer" class="muted">Not recording</div>
+        </div>
+        <div class="actions">
+          <button id="pause" class="pill" hidden>Pause</button>
+          <button id="start" class="danger pill">Start recording</button>
+        </div>
+      </header>
+      <div class="sources">
+        <label><input type="checkbox" id="mic" checked> My microphone</label>
+        <label><input type="checkbox" id="system" checked> Meeting audio</label>
+      </div>
+      <p id="record-error" class="error" role="alert"></p>
+      <div class="columns">
+        <div class="wide">
+          <h2>Live transcript</h2>
+          <p class="empty">The transcript will appear here once the backend is connected.</p>
+        </div>
+        <div class="narrow">
+          <h2><label for="quick-notes">Your quick notes</label></h2>
+          <textarea id="quick-notes" rows="10" placeholder="Type anything you want to remember"></textarea>
+          <button id="bookmark" disabled>Bookmark this moment</button>
+          <div id="live-bookmarks" class="chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes" hidden>
+      <p id="no-meeting" class="empty">Pick a meeting on the Home screen.</p>
+      <div id="meeting" hidden>
+        <header>
+          <div>
+            <input id="meeting-title" class="title-input" aria-label="Meeting title">
+            <div id="meeting-date" class="muted"></div>
+          </div>
+          <button id="show-file">Show file</button>
+        </header>
+        <audio id="player" controls></audio>
+        <div id="meeting-bookmarks" class="chips"></div>
+        <div class="columns">
+          <div class="wide">
+            <h2><label for="meeting-notes">Your notes</label></h2>
+            <textarea id="meeting-notes" rows="6"></textarea>
+            <h2>Summary</h2>
+            <p class="empty">AI summary, decisions and action items are coming soon.</p>
+            <h2>Transcript</h2>
+            <p class="empty">Needs the transcription backend.</p>
+          </div>
+          <div class="narrow">
+            <h2>Ask about this meeting</h2>
+            <p class="empty">Available after transcription is added.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ask" hidden>
+      <h1>Ask your meetings</h1>
+      <p class="empty">Soon you'll be able to ask questions across all your meetings. This needs transcripts first.</p>
+    </section>
+  </main>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
