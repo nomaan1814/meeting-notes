@@ -1,9 +1,10 @@
-import type { MeetingsApi, RecorderApi } from '../../shared/types';
+import type { MeetingsApi, RecorderApi, TranscriptApi } from '../../shared/types';
 
 // Added to the window by the preload script
 declare global {
   interface Window {
     recorder: RecorderApi;
+    transcript: TranscriptApi;
     meetings: MeetingsApi;
   }
 }

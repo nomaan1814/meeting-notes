@@ -22,7 +22,7 @@ function meetingRow(meeting: Meeting): HTMLButtonElement {
 
 function render(): void {
   const query = $<HTMLInputElement>('search').value.toLowerCase();
-  const found = allMeetings.filter((m) => `${m.title} ${m.notes}`.toLowerCase().includes(query));
+  const found = allMeetings.filter((m) => `${m.title} ${m.notes} ${m.transcript.map((l) => l.text).join(' ')}`.toLowerCase().includes(query));
   $('list').replaceChildren(...found.map(meetingRow));
 
   if (!found.length) {

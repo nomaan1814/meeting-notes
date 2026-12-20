@@ -3,6 +3,8 @@ export const Channel = {
   recordStart: 'record:start',
   recordPause: 'record:pause',
   recordStop: 'record:stop',
+  transcriptLine: 'transcript:line',
+  transcriptStatus: 'transcript:status',
   meetingsList: 'meetings:list',
   meetingsGet: 'meetings:get',
   meetingsUpdate: 'meetings:update',

@@ -4,9 +4,9 @@ import { app } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { BYTES_PER_SECOND, WAV_HEADER_BYTES } from '../../shared/audio';
-import type { Meeting, MeetingInput, MeetingWithAudio } from '../../shared/types';
+import type { Meeting, MeetingInput, MeetingWithAudio, TranscriptLine } from '../../shared/types';
 
-type SavedInfo = MeetingInput & { createdAt: string };
+type SavedInfo = MeetingInput & { createdAt: string; transcript: TranscriptLine[] };
 
 const folder = () => path.join(app.getPath('music'), 'My Recordings');
 
@@ -31,21 +31,23 @@ async function read(id: string): Promise<Meeting> {
     title: saved.title || 'Untitled meeting',
     notes: saved.notes ?? '',
     bookmarks: saved.bookmarks ?? [],
+    transcript: saved.transcript ?? [], // older recordings have none
     createdAt: saved.createdAt ?? stats.mtime.toISOString(),
     seconds: Math.max(0, Math.round((stats.size - WAV_HEADER_BYTES) / BYTES_PER_SECOND)),
   };
 }
 
-async function write(id: string, { title, notes, bookmarks, createdAt }: SavedInfo): Promise<void> {
-  await fs.writeFile(infoPath(id), JSON.stringify({ title, notes, bookmarks, createdAt }, null, 2));
+async function write(id: string, info: SavedInfo): Promise<void> {
+  const { title, notes, bookmarks, createdAt, transcript } = info;
+  await fs.writeFile(infoPath(id), JSON.stringify({ title, notes, bookmarks, createdAt, transcript }, null, 2));
 }
 
-export async function create(wav: Buffer, info: MeetingInput): Promise<string> {
+export async function create(wav: Buffer, info: MeetingInput, transcript: TranscriptLine[]): Promise<string> {
   await fs.mkdir(folder(), { recursive: true });
   const createdAt = new Date().toISOString();
   const id = `recording-${createdAt.replace(/[:.]/g, '-')}.wav`;
   await fs.writeFile(wavPath(id), wav);
-  await write(id, { ...info, createdAt });
+  await write(id, { ...info, createdAt, transcript });
   return id;
 }
 

@@ -51,3 +51,11 @@ textarea { width: 100%; resize: vertical; margin-bottom: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .chips button { min-height: 32px; padding: 0 12px; border-radius: 16px; color: #2f3ab8; }
 audio { width: 100%; }
+
+.transcript .line { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eef0f5; }
+.transcript .time { min-height: 0; padding: 0; border: 0; background: none; font-weight: 400; color: #2f3ab8; flex-shrink: 0; width: 48px; text-align: left; }
+.transcript .time:disabled { color: #5a6077; cursor: default; opacity: 1; }
+.transcript .who { font-weight: 600; flex-shrink: 0; width: 60px; }
+.transcript .who.others { color: #5a6077; }
+.transcript .text { min-width: 0; overflow-wrap: anywhere; }
+.transcript .line.failed .text { color: #b02727; font-style: italic; }

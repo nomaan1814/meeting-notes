@@ -27,7 +27,7 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(0)
   @Max(65535)
-  PORT: number = 3000;
+  PORT: number = 5000;
 
   @IsInt()
   @Min(2)

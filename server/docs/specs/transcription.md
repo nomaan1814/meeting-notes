@@ -129,7 +129,7 @@ Messages never include Groq's own error text.
 | `TRANSCRIPTION_TIMEOUT_MS` | No | `55000` | Give up on Groq after this long |
 | `RETRY_DELAY_MS` | No | `1000` | Wait before the one retry |
 | `HOST` | No | `127.0.0.1` | Address to listen on |
-| `PORT` | No | `3000` | Port to listen on |
+| `PORT` | No | `5000` | Port to listen on |
 | `MAX_CHUNK_BYTES` | No | `1920000` | Largest audio accepted in one chunk |
 | `MAX_IN_FLIGHT` | No | `6` | Chunks processed at once per connection |
 

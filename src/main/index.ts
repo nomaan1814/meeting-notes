@@ -1,7 +1,7 @@
 // Main process entry point.
 import { app, BrowserWindow } from 'electron';
-import * as recorder from './audio/recorder';
 import { registerIpcHandlers } from './ipc';
+import * as session from './recording-session';
 import { createWindow } from './window';
 
 app.whenReady().then(() => {
@@ -13,7 +13,7 @@ app.whenReady().then(() => {
   });
 });
 
-app.on('will-quit', () => recorder.cancel());
+app.on('will-quit', () => session.cancel());
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

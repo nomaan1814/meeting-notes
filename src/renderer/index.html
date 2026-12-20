@@ -19,7 +19,7 @@
     <section id="home">
       <header>
         <h1>Your meetings</h1>
-        <input id="search" type="search" placeholder="Search titles and notes" aria-label="Search meetings">
+        <input id="search" type="search" placeholder="Search titles, notes and transcripts" aria-label="Search meetings">
       </header>
       <div class="banner">
         <div>
@@ -51,7 +51,9 @@
       <div class="columns">
         <div class="wide">
           <h2>Live transcript</h2>
-          <p class="empty">The transcript will appear here once the backend is connected.</p>
+          <p id="transcript-status" class="muted"></p>
+          <p id="live-empty" class="empty">The transcript appears here about 30 seconds after people start talking.</p>
+          <div id="live-transcript" class="transcript"></div>
         </div>
         <div class="narrow">
           <h2><label for="quick-notes">Your quick notes</label></h2>
@@ -81,7 +83,8 @@
             <h2>Summary</h2>
             <p class="empty">AI summary, decisions and action items are coming soon.</p>
             <h2>Transcript</h2>
-            <p class="empty">Needs the transcription backend.</p>
+            <p id="no-transcript" class="empty">No transcript for this meeting.</p>
+            <div id="meeting-transcript" class="transcript"></div>
           </div>
           <div class="narrow">
             <h2>Ask about this meeting</h2>

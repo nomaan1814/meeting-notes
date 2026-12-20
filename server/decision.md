@@ -108,3 +108,25 @@ Decision:
 - Tests run with `node --experimental-vm-modules`, as Nest 12's own template does, because its packages are ES modules.
 Why: These are the smallest set that gives the spec's behaviour. The cost is an experimental Node flag in tests.
 Also: the gateway reads raw WebSocket messages itself (no `@SubscribeMessage`), because Nest's built-in message handling expects JSON and our messages are binary.
+
+## D-015: Meetings are stored in Postgres, through TypeORM
+Date: 2026-12-20 · Status: Proposed
+
+Context: Until now the backend kept nothing and the app saved files. We need accounts, search across meetings, and later summaries and Ask AI.
+Decision: Postgres is the database and TypeORM is the access layer (migrations, not `synchronize`). The database stores users, meetings and transcript lines. Audio files are stored on the backend's disk; the database stores only the file name.
+Why: Postgres and TypeORM were chosen by the user. Files stay out of the database so it stays small and fast.
+Cost: The "nothing is stored" promise of the transcription spec no longer holds for the new meetings feature. Audio and text are still never written to logs.
+
+## D-016: Users sign up with email and password and get a JWT
+Date: 2026-12-20 · Status: Proposed
+
+Decision: Email and password (hashed with argon2). Login returns a short-lived access token (JWT, 1 hour) and a refresh token (30 days, stored hashed in the database). Every HTTP request and the WebSocket connection needs the access token.
+Why: Simplest login that works for a desktop app and later for other clients. No third-party sign-in for now.
+Cost: The app must store the refresh token on the computer (Electron `safeStorage`) and renew tokens.
+
+## D-017: The app uploads the full audio when a meeting ends
+Date: 2026-12-20 · Status: Proposed
+
+Decision: Live transcription stays on the WebSocket. When recording stops, the app sends the meeting (title, notes, bookmarks, transcript) and the WAV file to the backend over HTTPS multipart, and the backend saves both.
+Why: Keeps the streaming path as it is. One upload at the end is simpler than storing audio chunks during the meeting.
+Cost: If the upload fails, the app keeps the meeting locally and retries later.

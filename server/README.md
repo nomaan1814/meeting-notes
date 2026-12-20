@@ -16,7 +16,17 @@ NestJS server that turns the desktop app's audio into text. Rules: [AGENTS.md](A
 | `npm test` | Unit tests |
 | `npm run test:e2e` | End-to-end tests over a real WebSocket |
 
-It listens on `ws://127.0.0.1:3000/transcription`. Without `GROQ_API_KEY` it refuses to start.
+It listens on `ws://127.0.0.1:5000/transcription`. Without `GROQ_API_KEY` it refuses to start.
+
+## Try it by hand
+
+With the backend running, send it a WAV file (16 kHz, mono, 16-bit, like the desktop app's recordings):
+
+```
+node scripts/send-wav.mjs "<file.wav>" [--seconds 30] [--track mic|system]
+```
+
+It cuts the file into chunks, sends them the way the app will, and prints each reply and the joined transcript. Every 30 seconds of audio is one Groq request, so use a short file.
 
 ## Talking to it
 
@@ -46,4 +56,5 @@ src/
   features/transcription/    The transcription feature (gateway, service, Groq client)
 test/                        End-to-end tests
 scripts/check-model.mjs      Tries Groq with a real WAV file
+scripts/send-wav.mjs         Sends a WAV file to the running backend
 ```

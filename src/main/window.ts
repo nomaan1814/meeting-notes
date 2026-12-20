@@ -1,6 +1,6 @@
 import { BrowserWindow } from 'electron';
 import path from 'node:path';
-import * as recorder from './audio/recorder';
+import * as session from './recording-session';
 
 export function createWindow(): void {
   const win = new BrowserWindow({
@@ -18,5 +18,5 @@ export function createWindow(): void {
   else win.loadFile(path.join(__dirname, '../renderer/index.html'));
 
   // Don't keep recording after the window is closed
-  win.on('closed', () => recorder.cancel());
+  win.on('closed', () => session.cancel());
 }

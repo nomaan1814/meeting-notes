@@ -25,7 +25,7 @@ describe('validateEnv', () => {
       TRANSCRIPTION_TIMEOUT_MS: 55000,
       RETRY_DELAY_MS: 1000,
       HOST: '127.0.0.1',
-      PORT: 3000,
+      PORT: 5000,
       MAX_CHUNK_BYTES: 1920000,
       MAX_IN_FLIGHT: 6,
     });

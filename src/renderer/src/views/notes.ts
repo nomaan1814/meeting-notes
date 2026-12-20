@@ -2,6 +2,7 @@
 import { bookmarkChip } from '../lib/bookmark';
 import { $ } from '../lib/dom';
 import { dateText } from '../lib/format';
+import { showTranscript } from '../lib/transcript';
 import { show } from '../router';
 
 let openId: string | null = null;
@@ -29,6 +30,12 @@ export async function openMeeting(id: string): Promise<void> {
       })
     )
   );
+  const seek = (seconds: number) => {
+    player.currentTime = seconds;
+    player.play();
+  };
+  showTranscript($('meeting-transcript'), meeting.transcript, seek);
+  $('no-transcript').hidden = meeting.transcript.length > 0;
   show('notes');
 }
 

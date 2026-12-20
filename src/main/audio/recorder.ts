@@ -6,9 +6,14 @@ import { mix, toWav } from './wav';
 
 type SourceName = keyof AudioSources;
 
+/** Audio recorded since the last cut, for each track that has any */
+export type AudioWindow = Partial<Record<SourceName, Buffer>>;
+
 interface Source {
+  name: SourceName;
   child: ChildProcessWithoutNullStreams;
-  chunks: Buffer[];
+  chunks: Buffer[]; // everything recorded, for the saved file
+  pending: Buffer[]; // recorded since the last cut, for the transcript
   error: string;
   closed: Promise<unknown>;
 }
@@ -28,13 +33,17 @@ function startSource(name: SourceName): Promise<Source> {
 
   const child = spawn('pw-record', args);
   const source: Source = {
+    name,
     child,
     chunks: [],
+    pending: [],
     error: '',
     closed: new Promise((resolve) => child.on('close', resolve)),
   };
   child.stdout.on('data', (data: Buffer) => {
-    if (!paused) source.chunks.push(data); // audio heard while paused is thrown away
+    if (paused) return; // audio heard while paused is thrown away
+    source.chunks.push(data);
+    source.pending.push(data);
   });
   child.stderr.on('data', (data: Buffer) => (source.error += data.toString()));
 
@@ -60,8 +69,23 @@ export async function start({ mic, system }: AudioSources): Promise<void> {
   }
 }
 
-/** Stops recording and returns the audio as a WAV file */
-export async function stop(): Promise<Buffer> {
+/** Hands over the audio recorded since the last cut, and starts a new window */
+export function takeWindow(): AudioWindow {
+  return drain(active);
+}
+
+function drain(sources: Source[]): AudioWindow {
+  const window: AudioWindow = {};
+  for (const source of sources) {
+    if (!source.pending.length) continue;
+    window[source.name] = Buffer.concat(source.pending);
+    source.pending = [];
+  }
+  return window;
+}
+
+/** Stops recording. Returns the whole recording as a WAV file, plus the audio not yet cut into a window. */
+export async function stop(): Promise<{ wav: Buffer; tail: AudioWindow }> {
   const sources = active;
   active = [];
   sources.forEach((s) => s.child.kill('SIGINT'));
@@ -72,7 +96,7 @@ export async function stop(): Promise<Buffer> {
     const reason = sources.map((s) => s.error.trim()).filter(Boolean).join(' ');
     throw new Error(`No audio was captured. ${reason}`);
   }
-  return toWav(pcm);
+  return { wav: toWav(pcm), tail: drain(sources) };
 }
 
 export function cancel(): void {
