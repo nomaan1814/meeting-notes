@@ -3,6 +3,7 @@ import { bookmarkChip } from '../lib/bookmark';
 import { $ } from '../lib/dom';
 import { dateText } from '../lib/format';
 import { showTranscript } from '../lib/transcript';
+import { errorMessage } from '../lib/errors';
 import { show } from '../router';
 
 let openId: string | null = null;
@@ -51,7 +52,18 @@ function save(): void {
 export function initNotes(): void {
   $('meeting-title').addEventListener('change', save);
   $('meeting-notes').addEventListener('change', save);
-  $('show-file').addEventListener('click', () => {
-    if (openId) window.meetings.showInFolder(openId);
+  $('delete-meeting').addEventListener('click', async () => {
+    if (!openId) return;
+    try {
+      await window.meetings.remove(openId); // goes to "Recently deleted" for 2 days
+    } catch (err) {
+      alert(errorMessage(err));
+      return;
+    }
+    openId = null;
+    $<HTMLAudioElement>('player').pause();
+    $('meeting').hidden = true;
+    $('no-meeting').hidden = false;
+    show('home');
   });
 }

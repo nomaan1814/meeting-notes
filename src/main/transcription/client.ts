@@ -32,7 +32,8 @@ export class TranscriptionClient {
   private socket: WebSocket | null = null;
 
   constructor(
-    private readonly url: string,
+    /** The address, or a function that makes it (the address contains a login token that runs out) */
+    private readonly url: string | (() => Promise<string>),
     private readonly connectTimeoutMs = 5000,
     private readonly WebSocketImpl: typeof WebSocket = WebSocket,
   ) {}
@@ -41,9 +42,10 @@ export class TranscriptionClient {
     return this.socket !== null && this.socket.readyState === this.WebSocketImpl.OPEN;
   }
 
-  connect(): Promise<void> {
+  async connect(): Promise<void> {
+    const url = typeof this.url === 'string' ? this.url : await this.url();
     return new Promise((resolve, reject) => {
-      const socket = new this.WebSocketImpl(this.url);
+      const socket = new this.WebSocketImpl(url);
       const timer = setTimeout(() => {
         socket.close();
         reject(new Error('Timed out'));

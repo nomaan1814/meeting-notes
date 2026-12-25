@@ -1,7 +1,7 @@
 // Switches between screens.
 import { $ } from './lib/dom';
 
-const views = ['home', 'record', 'notes', 'ask'] as const;
+const views = ['auth', 'home', 'record', 'notes', 'trash', 'ask'] as const;
 export type View = (typeof views)[number];
 
 const listeners: Partial<Record<View, () => void>> = {};

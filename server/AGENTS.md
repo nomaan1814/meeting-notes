@@ -130,3 +130,4 @@ A change is done only when all of these are true:
 - Import another feature's internal files
 - Log audio or transcripts
 - Add a dependency without a line in `decision.md` saying why
+- **Read, print, copy or search the contents of any `.env` file** (`.env`, `.env.local`, ...). It holds secrets. Only `.env.example` may be read. To change a setting, tell the user which line to add, or append a new line without reading the file. Checking that a variable exists must not show its value.

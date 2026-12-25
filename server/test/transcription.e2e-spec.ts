@@ -16,7 +16,8 @@ async function connect(url: string) {
     socket.once('error', reject);
   });
   const waitFor = async (count: number) => {
-    for (let i = 0; i < 100 && replies.length < count; i++) await new Promise((r) => setTimeout(r, 20));
+    for (let i = 0; i < 100 && replies.length < count; i++)
+      await new Promise((r) => setTimeout(r, 20));
     return replies;
   };
   return { socket, replies, waitFor };
@@ -32,11 +33,17 @@ describe('Transcription over WebSocket', () => {
   beforeAll(async () => {
     process.env.GROQ_API_KEY = 'test-key';
     process.env.RETRY_DELAY_MS = '10';
+    process.env.DATABASE_URL = 'postgres://unused:unused@localhost:5432/unused';
+    process.env.JWT_SECRET = 'x'.repeat(32);
     // Loaded after the environment is set, because the config is checked on import
-    const { AppModule } = await import('../src/app.module.js');
+    const { appConfig } = await import('../src/config/app-config.js');
+    const { TranscriptionModule } = await import('../src/features/transcription/index.js');
+    const { TokensService } = await import('../src/features/auth/index.js');
     const { HTTP_FETCH } = await import('../src/features/transcription/http-fetch.js');
 
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    const moduleRef = await Test.createTestingModule({
+      imports: [appConfig(), TranscriptionModule],
+    })
       .overrideProvider(HTTP_FETCH)
       .useValue(fetchMock)
       .compile();
@@ -44,7 +51,8 @@ describe('Transcription over WebSocket', () => {
     app.useWebSocketAdapter(new WsAdapter(app));
     await app.listen(0, '127.0.0.1');
     const { port } = app.getHttpServer().address();
-    url = `ws://127.0.0.1:${port}/transcription`;
+    const token = app.get(TokensService).signAccess('a-user');
+    url = `ws://127.0.0.1:${port}/transcription?token=${token}`;
     process.on('unhandledRejection', onUnhandled);
   });
 
@@ -65,7 +73,9 @@ describe('Transcription over WebSocket', () => {
     expect(replies).toHaveLength(2);
     const tracks = replies.map((r) => String(r.track)).sort((a, b) => a.localeCompare(b));
     expect(tracks).toEqual(['mic', 'system']);
-    replies.forEach((r) => expect(r).toMatchObject({ type: 'transcript', sequence: 11, text: 'some words' }));
+    replies.forEach((r) =>
+      expect(r).toMatchObject({ type: 'transcript', sequence: 11, text: 'some words' }),
+    );
     socket.close();
   });
 
@@ -73,7 +83,12 @@ describe('Transcription over WebSocket', () => {
     const { socket, waitFor } = await connect(url);
     socket.send('hello');
     const [reply] = await waitFor(1);
-    expect(reply).toMatchObject({ type: 'error', code: 'invalid_message', sequence: null, track: null });
+    expect(reply).toMatchObject({
+      type: 'error',
+      code: 'invalid_message',
+      sequence: null,
+      track: null,
+    });
     socket.close();
   });
 
@@ -83,8 +98,14 @@ describe('Transcription over WebSocket', () => {
     socket.send(frame(0, 1, audio(3))); // odd length: invalid
     socket.send(frame(0, 2, audio(4)));
     const replies = await waitFor(2);
-    expect(replies.find((r) => r.sequence === 1)).toMatchObject({ type: 'error', code: 'invalid_chunk' });
-    expect(replies.find((r) => r.sequence === 2)).toMatchObject({ type: 'transcript', text: 'after the error' });
+    expect(replies.find((r) => r.sequence === 1)).toMatchObject({
+      type: 'error',
+      code: 'invalid_chunk',
+    });
+    expect(replies.find((r) => r.sequence === 2)).toMatchObject({
+      type: 'transcript',
+      text: 'after the error',
+    });
     socket.close();
   });
 

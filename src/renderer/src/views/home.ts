@@ -1,11 +1,10 @@
 // Home screen: list and search of saved meetings
 import type { Meeting } from '../../../shared/types';
 import { $ } from '../lib/dom';
+import { errorMessage } from '../lib/errors';
 import { dateText } from '../lib/format';
 import { onShow } from '../router';
 import { openMeeting } from './notes';
-
-let allMeetings: Meeting[] = [];
 
 function meetingRow(meeting: Meeting): HTMLButtonElement {
   const row = document.createElement('button');
@@ -20,11 +19,26 @@ function meetingRow(meeting: Meeting): HTMLButtonElement {
   return row;
 }
 
-function render(): void {
-  const query = $<HTMLInputElement>('search').value.toLowerCase();
-  const found = allMeetings.filter((m) => `${m.title} ${m.notes} ${m.transcript.map((l) => l.text).join(' ')}`.toLowerCase().includes(query));
-  $('list').replaceChildren(...found.map(meetingRow));
+let latest = 0;
 
+/** Loads the list from the backend. Only the newest request may change the screen. */
+async function load(): Promise<void> {
+  const query = $<HTMLInputElement>('search').value.trim();
+  const request = ++latest;
+  let found: Meeting[];
+  try {
+    found = await window.meetings.list(query);
+  } catch (err) {
+    if (request !== latest) return;
+    const message = document.createElement('p');
+    message.className = 'error';
+    message.textContent = errorMessage(err);
+    $('list').replaceChildren(message);
+    return;
+  }
+  if (request !== latest) return;
+
+  $('list').replaceChildren(...found.map(meetingRow));
   if (!found.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
@@ -34,9 +48,10 @@ function render(): void {
 }
 
 export function initHome(): void {
-  $('search').addEventListener('input', render);
-  onShow('home', async () => {
-    allMeetings = await window.meetings.list();
-    render();
+  let timer: number | undefined;
+  $('search').addEventListener('input', () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(load, 250); // wait until typing pauses
   });
+  onShow('home', load);
 }

@@ -58,3 +58,21 @@ test/                        End-to-end tests
 scripts/check-model.mjs      Tries Groq with a real WAV file
 scripts/send-wav.mjs         Sends a WAV file to the running backend
 ```
+
+
+## Database and login
+
+The backend needs Postgres. Create a database called `meeting_notes`, then put these in `.env` (see `.env.example`):
+
+```
+DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/meeting_notes
+JWT_SECRET=<at least 32 random characters: openssl rand -hex 32>
+```
+
+The tables are created automatically when the backend starts (migrations in `src/database/migrations`).
+
+Tests that need Postgres run when `TEST_DATABASE_URL` points to an empty test database (for example `meeting_notes_test`); they are skipped without it:
+
+```
+TEST_DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/meeting_notes_test npm run check
+```

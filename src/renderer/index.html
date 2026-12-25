@@ -7,16 +7,33 @@
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
-  <nav>
+  <nav id="sidebar" hidden>
     <div class="brand">Meeting Notes</div>
     <button class="nav" data-view="home">Home</button>
     <button class="nav" data-view="record">Live recording <span id="rec-dot" class="dot" hidden></span></button>
     <button class="nav" data-view="notes">Meeting notes</button>
+    <button class="nav" data-view="trash">Recently deleted</button>
     <button class="nav" data-view="ask">Ask AI</button>
+    <div class="account">
+      <div id="account-email" class="muted"></div>
+      <button id="sign-out">Sign out</button>
+    </div>
   </nav>
 
   <main>
-    <section id="home">
+    <section id="auth" hidden>
+      <form id="auth-form" class="auth-box">
+        <h1 id="auth-title">Sign in</h1>
+        <p class="muted">Your meetings are saved to your account.</p>
+        <label>Email <input id="auth-email" type="email" autocomplete="username" required></label>
+        <label>Password <input id="auth-password" type="password" autocomplete="current-password" minlength="8" required></label>
+        <p id="auth-error" class="error" role="alert"></p>
+        <button id="auth-submit" class="danger pill" type="submit">Sign in</button>
+        <button id="auth-switch" type="button" class="link">New here? Create an account</button>
+      </form>
+    </section>
+
+    <section id="home" hidden>
       <header>
         <h1>Your meetings</h1>
         <input id="search" type="search" placeholder="Search titles, notes and transcripts" aria-label="Search meetings">
@@ -72,7 +89,7 @@
             <input id="meeting-title" class="title-input" aria-label="Meeting title">
             <div id="meeting-date" class="muted"></div>
           </div>
-          <button id="show-file">Show file</button>
+          <button id="delete-meeting">Delete</button>
         </header>
         <audio id="player" controls></audio>
         <div id="meeting-bookmarks" class="chips"></div>
@@ -92,6 +109,16 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="trash" hidden>
+      <header>
+        <h1>Recently deleted</h1>
+        <button id="empty-trash">Empty trash</button>
+      </header>
+      <p class="muted">Deleted meetings are removed for good after 2 days. Until then you can restore them.</p>
+      <p id="trash-error" class="error" role="alert"></p>
+      <div id="trash-list"></div>
     </section>
 
     <section id="ask" hidden>

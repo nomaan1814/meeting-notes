@@ -1,4 +1,4 @@
-import type { MeetingsApi, RecorderApi, TranscriptApi } from '../../shared/types';
+import type { AuthApi, MeetingsApi, RecorderApi, TranscriptApi } from '../../shared/types';
 
 // Added to the window by the preload script
 declare global {
@@ -6,5 +6,6 @@ declare global {
     recorder: RecorderApi;
     transcript: TranscriptApi;
     meetings: MeetingsApi;
+    auth: AuthApi;
   }
 }

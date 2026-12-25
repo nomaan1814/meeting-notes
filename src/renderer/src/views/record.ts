@@ -4,6 +4,7 @@ import { $ } from '../lib/dom';
 import { clock } from '../lib/format';
 import { transcriptLine } from '../lib/transcript';
 import type { TranscriptLine } from '../../../shared/types';
+import { errorMessage } from '../lib/errors';
 import { show } from '../router';
 import { openMeeting } from './notes';
 
@@ -75,7 +76,7 @@ async function stopRecording(): Promise<void> {
   finishing = true;
   render();
 
-  const id = await window.recorder.stop({
+  const result = await window.recorder.stop({
     title: title.value.trim() || 'Untitled meeting',
     notes: notes.value,
     bookmarks,
@@ -86,7 +87,13 @@ async function stopRecording(): Promise<void> {
   bookmarks = [];
   $('live-bookmarks').replaceChildren();
   finishing = false;
-  await openMeeting(id);
+  if (result.id === null) {
+    // Saved on this computer; it uploads later
+    $('record-error').textContent = result.message;
+    show('home');
+    return;
+  }
+  await openMeeting(result.id);
 }
 
 async function toggleRecording(): Promise<void> {
@@ -97,7 +104,7 @@ async function toggleRecording(): Promise<void> {
     await (recording ? stopRecording() : startRecording());
   } catch (err) {
     finishing = false;
-    $('record-error').textContent = err instanceof Error ? err.message : String(err);
+    $('record-error').textContent = errorMessage(err);
   } finally {
     button.disabled = false;
     render();

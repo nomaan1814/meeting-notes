@@ -59,3 +59,13 @@ audio { width: 100%; }
 .transcript .who.others { color: #5a6077; }
 .transcript .text { min-width: 0; overflow-wrap: anywhere; }
 .transcript .line.failed .text { color: #b02727; font-style: italic; }
+
+.account { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 0 4px; }
+.account div { overflow-wrap: anywhere; }
+.auth-box { max-width: 360px; margin: 8vh auto 0; display: flex; flex-direction: column; gap: 14px; }
+.auth-box label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.auth-box input { border: 1px solid #c9ccda; border-radius: 8px; padding: 10px 12px; font-weight: 400; }
+button.link { border: 0; background: none; color: #2f3ab8; min-height: 32px; font-weight: 400; }
+.row-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.trash-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #e4e6ee; padding: 16px 0; }
+.trash-row small { display: block; color: #5a6077; margin-top: 4px; }

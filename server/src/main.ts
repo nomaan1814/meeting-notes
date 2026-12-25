@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { WsAdapter } from '@nestjs/platform-ws';
@@ -9,6 +9,7 @@ import { warnIfNotLoopback } from './config/host';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { abortOnError: false });
   app.useWebSocketAdapter(new WsAdapter(app));
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
 
   const config = app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
   const host = config.get('HOST', { infer: true });
@@ -17,7 +18,7 @@ async function bootstrap(): Promise<void> {
   const logger = new Logger('Bootstrap');
   warnIfNotLoopback(host, logger);
   await app.listen(port, host);
-  logger.log(`Listening on ws://${host}:${port}/transcription`);
+  logger.log(`Listening on http://${host}:${port} (WebSocket: /transcription)`);
 }
 
 bootstrap().catch((err: unknown) => {

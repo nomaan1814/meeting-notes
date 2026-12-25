@@ -6,7 +6,10 @@ const MAX = 1000;
 describe('parseFrame', () => {
   it('reads track, sequence and audio', () => {
     const result = parseFrame(frame(1, 258, audio(4)), MAX);
-    expect(result).toEqual({ ok: true, frame: { track: 'system', sequence: 258, audio: audio(4) } });
+    expect(result).toEqual({
+      ok: true,
+      frame: { track: 'system', sequence: 258, audio: audio(4) },
+    });
   });
 
   it('reads track 0 as the microphone', () => {

@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { WebSocketGateway, type OnGatewayConnection } from '@nestjs/websockets';
+import type { IncomingMessage } from 'node:http';
+import { TokensService } from '../auth';
 import type { RawData, WebSocket } from 'ws';
 import type { ServerMessage } from './messages';
 import { Session } from './session';
@@ -13,9 +15,19 @@ import { TranscriptionService } from './transcription.service';
 export class TranscriptionGateway implements OnGatewayConnection {
   private readonly logger = new Logger(TranscriptionGateway.name);
 
-  constructor(private readonly service: TranscriptionService) {}
+  constructor(
+    private readonly service: TranscriptionService,
+    private readonly tokens: TokensService,
+  ) {}
 
-  handleConnection(client: WebSocket): void {
+  handleConnection(client: WebSocket, request: IncomingMessage): void {
+    // The app connects to /transcription?token=<access token>
+    const token = new URL(request.url ?? '', 'http://localhost').searchParams.get('token');
+    if (!this.tokens.verifyAccess(token)) {
+      client.close(4401, 'Unauthorized');
+      return;
+    }
+
     const session = new Session();
     this.logger.log(`session=${session.id} connected`);
 

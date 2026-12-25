@@ -32,3 +32,8 @@ tests/               Automated tests
 ```
 
 Recording needs PipeWire (`pw-record`). Meetings are saved in `Music/My Recordings`.
+
+
+## Backend
+
+The app needs the backend in `server/` (Postgres, login, transcription). See `server/README.md`. It looks for it at `http://127.0.0.1:5000`; change that with `MEETING_NOTES_BACKEND_URL`.

@@ -22,6 +22,8 @@ export const failedResponse = (status: number): Response =>
 export function testConfig(overrides: Record<string, string> = {}) {
   return validateEnv({
     GROQ_API_KEY: 'test-key',
+    DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+    JWT_SECRET: 'x'.repeat(32),
     RETRY_DELAY_MS: '30',
     TRANSCRIPTION_TIMEOUT_MS: '200',
     ...overrides,

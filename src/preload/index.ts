@@ -1,7 +1,14 @@
 // Safely exposes recording and meeting functions to the window.
 import { contextBridge, ipcRenderer } from 'electron';
 import { Channel } from '../shared/channels';
-import type { MeetingsApi, RecorderApi, TranscriptApi, TranscriptLine, TranscriptStatus } from '../shared/types';
+import type {
+  AuthApi,
+  MeetingsApi,
+  RecorderApi,
+  TranscriptApi,
+  TranscriptLine,
+  TranscriptStatus,
+} from '../shared/types';
 
 const recorder: RecorderApi = {
   start: (sources) => ipcRenderer.invoke(Channel.recordStart, sources),
@@ -10,10 +17,14 @@ const recorder: RecorderApi = {
 };
 
 const meetings: MeetingsApi = {
-  list: () => ipcRenderer.invoke(Channel.meetingsList),
+  list: (search) => ipcRenderer.invoke(Channel.meetingsList, search),
   get: (id) => ipcRenderer.invoke(Channel.meetingsGet, id),
   update: (id, changes) => ipcRenderer.invoke(Channel.meetingsUpdate, id, changes),
-  showInFolder: (id) => ipcRenderer.invoke(Channel.meetingsShow, id),
+  remove: (id) => ipcRenderer.invoke(Channel.meetingsRemove, id),
+  trash: () => ipcRenderer.invoke(Channel.meetingsTrash),
+  restore: (id) => ipcRenderer.invoke(Channel.meetingsRestore, id),
+  deleteForever: (id) => ipcRenderer.invoke(Channel.meetingsDeleteForever, id),
+  emptyTrash: () => ipcRenderer.invoke(Channel.meetingsEmptyTrash),
 };
 
 /** Listens to a message from the main process and returns a function that stops listening */
@@ -28,6 +39,15 @@ const transcript: TranscriptApi = {
   onStatus: (callback) => listen<TranscriptStatus>(Channel.transcriptStatus, callback),
 };
 
+const auth: AuthApi = {
+  current: () => ipcRenderer.invoke(Channel.authCurrent),
+  signup: (email, password) => ipcRenderer.invoke(Channel.authSignup, email, password),
+  login: (email, password) => ipcRenderer.invoke(Channel.authLogin, email, password),
+  logout: () => ipcRenderer.invoke(Channel.authLogout),
+  onSignedOut: (callback) => listen<void>(Channel.authSignedOut, callback),
+};
+
 contextBridge.exposeInMainWorld('recorder', recorder);
+contextBridge.exposeInMainWorld('auth', auth);
 contextBridge.exposeInMainWorld('transcript', transcript);
 contextBridge.exposeInMainWorld('meetings', meetings);

@@ -41,7 +41,9 @@ function heldFetch() {
 
 describe('TranscriptionService', () => {
   it('AC-1: returns the text for a valid chunk', async () => {
-    const { service, session } = await setup(jest.fn().mockResolvedValue(okResponse('hello there')));
+    const { service, session } = await setup(
+      jest.fn().mockResolvedValue(okResponse('hello there')),
+    );
     const reply = await service.handle(session, frame(0, 7, audio(4)), true);
     expect(reply).toEqual({ type: 'transcript', sequence: 7, track: 'mic', text: 'hello there' });
   });
@@ -62,7 +64,12 @@ describe('TranscriptionService', () => {
     const fetchMock = jest.fn();
     const { service, session } = await setup(fetchMock);
     const reply = await service.handle(session, frame(0, 4, audio(3)), true);
-    expect(reply).toMatchObject({ type: 'error', code: 'invalid_chunk', sequence: 4, track: 'mic' });
+    expect(reply).toMatchObject({
+      type: 'error',
+      code: 'invalid_chunk',
+      sequence: 4,
+      track: 'mic',
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -77,7 +84,12 @@ describe('TranscriptionService', () => {
   it('AC-6: a text message gets invalid_message', async () => {
     const { service, session } = await setup(jest.fn());
     const reply = await service.handle(session, Buffer.from('hello'), false);
-    expect(reply).toMatchObject({ type: 'error', code: 'invalid_message', sequence: null, track: null });
+    expect(reply).toMatchObject({
+      type: 'error',
+      code: 'invalid_message',
+      sequence: null,
+      track: null,
+    });
   });
 
   it('AC-7: a rate limit from the provider becomes rate_limited, with a safe message', async () => {

@@ -110,7 +110,7 @@ Why: These are the smallest set that gives the spec's behaviour. The cost is an 
 Also: the gateway reads raw WebSocket messages itself (no `@SubscribeMessage`), because Nest's built-in message handling expects JSON and our messages are binary.
 
 ## D-015: Meetings are stored in Postgres, through TypeORM
-Date: 2026-12-20 · Status: Proposed
+Date: 2026-12-20 · Status: Accepted
 
 Context: Until now the backend kept nothing and the app saved files. We need accounts, search across meetings, and later summaries and Ask AI.
 Decision: Postgres is the database and TypeORM is the access layer (migrations, not `synchronize`). The database stores users, meetings and transcript lines. Audio files are stored on the backend's disk; the database stores only the file name.
@@ -118,15 +118,43 @@ Why: Postgres and TypeORM were chosen by the user. Files stay out of the databas
 Cost: The "nothing is stored" promise of the transcription spec no longer holds for the new meetings feature. Audio and text are still never written to logs.
 
 ## D-016: Users sign up with email and password and get a JWT
-Date: 2026-12-20 · Status: Proposed
+Date: 2026-12-20 · Status: Accepted (passwords use scrypt from Node, not argon2: no native package to build)
 
-Decision: Email and password (hashed with argon2). Login returns a short-lived access token (JWT, 1 hour) and a refresh token (30 days, stored hashed in the database). Every HTTP request and the WebSocket connection needs the access token.
+Decision: Email and password (hashed with scrypt). Login returns a short-lived access token (JWT, 1 hour) and a refresh token (30 days, stored hashed in the database). Every HTTP request and the WebSocket connection needs the access token.
 Why: Simplest login that works for a desktop app and later for other clients. No third-party sign-in for now.
 Cost: The app must store the refresh token on the computer (Electron `safeStorage`) and renew tokens.
 
 ## D-017: The app uploads the full audio when a meeting ends
-Date: 2026-12-20 · Status: Proposed
+Date: 2026-12-20 · Status: Accepted
 
 Decision: Live transcription stays on the WebSocket. When recording stops, the app sends the meeting (title, notes, bookmarks, transcript) and the WAV file to the backend over HTTPS multipart, and the backend saves both.
 Why: Keeps the streaming path as it is. One upload at the end is simpler than storing audio chunks during the meeting.
 Cost: If the upload fails, the app keeps the meeting locally and retries later.
+
+## D-018: Deleted meetings stay in a trash for 2 days
+Date: 2026-12-25 · Status: Accepted
+
+Decision: Delete sets `deletedAt` on the meeting (soft delete). The meeting and its audio file stay for `TRASH_DAYS` (default 2), during which the user can restore it or delete it forever. After that the backend removes the rows and the file, at start-up and every hour.
+Why: Undo for a wrong click, and "delete forever" really removes the data. The user chose 2 days.
+Cost: Audio of deleted meetings stays on disk for up to 2 days (plus up to an hour).
+
+## D-019: Notes are written by the backend with a Groq chat model, automatically, in English
+Date: 2026-12-25 · Status: Proposed
+
+Decision: Notes are generated on the backend when a meeting is saved, one at a time, with a Groq chat model (default `llama-3.3-70b-versatile`; the final model is chosen after a measurement with a script, like D-013), and stored as JSON in the meeting. Long transcripts are noted in parts of about 10 minutes and joined by a last request. Notes are always in English (the user's choice).
+Why: The Groq key already exists; running on the backend means other clients get notes too and the app does not have to stay open. The user chose automatic notes in English.
+Cost: Uses the Groq free limit (it is shared with transcription). Notes can fail or be late when the limit is reached, so the status and a Try again button exist. The transcript is sent to Groq.
+
+## D-020: "Ask" works on one meeting and the backend keeps no conversation
+Date: 2026-12-25 · Status: Proposed
+
+Decision: `POST /meetings/:id/ask` answers from the meeting's notes and transcript. The app sends the last messages each time; nothing about the conversation is stored. For long transcripts the best-matching parts are chosen by shared words, not by embeddings.
+Why: Smallest thing that works and stores no extra personal data. Embeddings and a vector index (for asking across all meetings) are a larger step for later.
+Cost: Word matching can miss a part that uses different words than the question. Chats are lost when the screen is closed.
+
+## D-021: Transcribing a saved recording again uses the mixed file and one shared queue
+Date: 2026-12-25 · Status: Proposed
+
+Decision: The backend can transcribe a meeting's saved WAV again (`POST /meetings/:id/transcribe`). The saved file has the microphone and the meeting audio mixed in one track, so the new lines have track `mixed` ("Recording"), without "You" and "Others". The work runs in the same one-at-a-time queue as notes, skips silent parts like the app does (D-012), waits and retries a part that hits the provider's limit, and replaces the old transcript only when all parts are done.
+Why: Recordings made while the backend was down (the 29-minute one) would otherwise stay without text forever. One queue keeps us inside the free limit.
+Cost: A long recording takes minutes (about 1,740 audio seconds for 29 minutes, against a free budget of about 1,800 per hour). The speaker labels are lost for re-runs. The audio is sent to Groq again.

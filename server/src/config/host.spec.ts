@@ -9,8 +9,11 @@ describe('warnIfNotLoopback', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it.each(['0.0.0.0', '192.168.1.5', '::'])('AC-16: warns about no authentication for %s', (host) => {
-    warnIfNotLoopback(host, { warn });
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no authentication'));
-  });
+  it.each(['0.0.0.0', '192.168.1.5', '::'])(
+    'AC-16: warns about no authentication for %s',
+    (host) => {
+      warnIfNotLoopback(host, { warn });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('no authentication'));
+    },
+  );
 });

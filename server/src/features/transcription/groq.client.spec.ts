@@ -1,4 +1,10 @@
-import { configFrom, failedResponse, okResponse, testConfig, audio } from '../../../test/support/transcription';
+import {
+  configFrom,
+  failedResponse,
+  okResponse,
+  testConfig,
+  audio,
+} from '../../../test/support/transcription';
 import { GROQ_URL, GroqClient } from './groq.client';
 import { TranscriptionError } from './errors';
 import { toWav } from './wav';
@@ -86,7 +92,11 @@ describe('GroqClient', () => {
           init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
         }),
     );
-    expect(await codeOf(clientWith(fetchMock as never, { TRANSCRIPTION_TIMEOUT_MS: '20' }).transcribe(wav))).toBe('timeout');
+    expect(
+      await codeOf(
+        clientWith(fetchMock as never, { TRANSCRIPTION_TIMEOUT_MS: '20' }).transcribe(wav),
+      ),
+    ).toBe('timeout');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
