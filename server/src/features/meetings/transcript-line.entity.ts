@@ -17,7 +17,7 @@ export class TranscriptLine {
   sequence: number;
 
   @Column({ type: 'varchar', length: 6 })
-  track: 'mic' | 'system';
+  track: 'mic' | 'system' | 'mixed';
 
   @Column({ type: 'double precision' })
   startSeconds: number;

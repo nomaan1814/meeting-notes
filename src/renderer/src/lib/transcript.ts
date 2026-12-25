@@ -13,8 +13,8 @@ export function transcriptLine(line: TranscriptLine, onSeek?: (seconds: number) 
   else time.disabled = true;
 
   const who = document.createElement('span');
-  who.className = line.track === 'mic' ? 'who' : 'who others';
-  who.textContent = line.track === 'mic' ? 'You' : 'Others';
+  who.className = line.track === 'system' ? 'who others' : 'who';
+  who.textContent = line.track === 'mic' ? 'You' : line.track === 'system' ? 'Others' : 'Recording';
 
   const text = document.createElement('span');
   text.className = 'text';

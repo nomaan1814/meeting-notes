@@ -1,7 +1,7 @@
 // Handles the requests coming from the window.
 import { ipcMain } from 'electron';
 import { Channel } from '../shared/channels';
-import type { AudioSources, MeetingInput } from '../shared/types';
+import type { AudioSources, ChatMessage, MeetingInput } from '../shared/types';
 import { api } from './api/backend';
 import { meetingsApi } from './api/meetings';
 import * as session from './recording-session';
@@ -34,6 +34,12 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle(Channel.meetingsList, (_e, search?: string) => meetings.list(search));
   ipcMain.handle(Channel.meetingsGet, (_e, id: string) => meetings.get(id));
+  ipcMain.handle(Channel.meetingsDetails, (_e, id: string) => meetings.details(id));
+  ipcMain.handle(Channel.meetingsGenerateNotes, (_e, id: string) => meetings.generateNotes(id));
+  ipcMain.handle(Channel.meetingsTranscribeAgain, (_e, id: string) => meetings.transcribeAgain(id));
+  ipcMain.handle(Channel.meetingsAsk, (_e, id: string, question: string, history: ChatMessage[]) =>
+    meetings.ask(id, question, history),
+  );
   ipcMain.handle(Channel.meetingsUpdate, (_e, id: string, changes: Partial<MeetingInput>) =>
     meetings.update(id, { title: changes.title, notes: changes.notes }),
   );

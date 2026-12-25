@@ -1,7 +1,5 @@
-import type { Meeting, MeetingInput, MeetingWithAudio, TranscriptLine } from '../../shared/types';
+import type { ChatMessage, Meeting, MeetingDetails, MeetingInput, MeetingWithAudio, TranscriptLine } from '../../shared/types';
 import type { ApiClient } from './client';
-
-type Details = Meeting & { transcript: TranscriptLine[] };
 
 export interface NewMeeting extends MeetingInput {
   transcript: TranscriptLine[];
@@ -24,10 +22,22 @@ export function meetingsApi(api: ApiClient) {
 
     async get(meetingId: string): Promise<MeetingWithAudio> {
       const [details, audio] = await Promise.all([
-        api.json<Details>(`/meetings/${id(meetingId)}`),
+        api.json<MeetingDetails>(`/meetings/${id(meetingId)}`),
         api.request(`/meetings/${id(meetingId)}/audio`).then((r) => r.arrayBuffer()),
       ]);
       return { ...details, wav: new Uint8Array(audio) };
+    },
+
+    details: (meetingId: string) => api.json<MeetingDetails>(`/meetings/${id(meetingId)}`),
+
+    async generateNotes(meetingId: string): Promise<void> {
+      await api.request(`/meetings/${id(meetingId)}/notes`, post());
+    },
+    async transcribeAgain(meetingId: string): Promise<void> {
+      await api.request(`/meetings/${id(meetingId)}/transcribe`, post());
+    },
+    async ask(meetingId: string, question: string, history: ChatMessage[]): Promise<string> {
+      return (await api.json<{ answer: string }>(`/meetings/${id(meetingId)}/ask`, post({ question, history }))).answer;
     },
 
     async update(meetingId: string, changes: Partial<Pick<MeetingInput, 'title' | 'notes'>>): Promise<void> {

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Draft, waiting for approval |
+| **Status** | Implemented |
 | **Code** | `src/features/notes/` (new), `src/features/meetings/` (small changes), `src/providers/groq/` (shared) |
-| **Decisions** | D-019, D-020, D-021 |
+| **Decisions** | D-019, D-020, D-021, D-022, D-023 |
 
 ## Goal
 
@@ -27,7 +27,7 @@ openQuestions: list of questions nobody answered
 
 ### Status
 
-A meeting has `notesStatus`: `pending` (waiting to start), `generating`, `ready`, `failed`, or `skipped` (not enough speech). `notes` holds the note when `ready`.
+A meeting has `aiNotesStatus`: `pending` (waiting to start), `generating`, `ready`, `failed`, or `skipped` (not enough speech). `aiNotes` holds the note when `ready`.
 
 ### Behaviour
 
@@ -92,29 +92,29 @@ If the transcript is fine and only the notes are missing or failed, the user use
 
 | Method and path | Purpose |
 |---|---|
-| `GET /meetings/:id` | now also returns `notesStatus` and `notes` |
+| `GET /meetings/:id` | now also returns `aiNotesStatus` and `aiNotes` (the user's own notes stay `notes`) |
 | `POST /meetings/:id/notes` | generate again, 202 |
 | `POST /meetings/:id/transcribe` | transcribe the saved audio again, 202 |
 | `POST /meetings/:id/ask` | ask a question |
 
-`GET /meetings` (the list) returns `notesStatus` but not `notes`.
+`GET /meetings` (the list) returns `aiNotesStatus` but not `notes`.
 
 ## Data
 
-`meetings` gets: `notesStatus` (varchar, default `pending`), `notes` (jsonb, null), `notesGeneratedAt` (timestamptz, null), `transcriptStatus` (varchar, default `ready`), `transcribeDone` and `transcribeTotal` (integer, null). The `track` of a transcript line may now also be `mixed`. One migration; existing meetings get `ready` or `missing` according to their lines.
+`meetings` gets: `aiNotesStatus` (varchar, default `pending`), `aiNotes` (jsonb, null), `aiNotesGeneratedAt` (timestamptz, null), `transcriptStatus` (varchar, default `ready`), `transcribeDone` and `transcribeTotal` (integer, null). The `track` of a transcript line may now also be `mixed`. One migration; existing meetings get `ready` or `missing` according to their lines.
 
 ## Settings
 
 | Variable | Default |
 |---|---|
-| `GROQ_CHAT_MODEL` | `llama-3.3-70b-versatile` (to be confirmed by a measurement, see D-019) |
+| `GROQ_CHAT_MODEL` | `qwen/qwen3.8-27b` (measured, see D-019) |
 | `NOTES_CHUNK_MINUTES` | `10` |
 | `ASK_PER_MINUTE` | `20` |
 | `RETRANSCRIBE_RETRY_SECONDS` | `20` |
 
 ## Acceptance criteria
 
-- **AC-1:** Saving a meeting returns at once and sets `notesStatus` to `pending`; notes are generated afterwards without a request from the user.
+- **AC-1:** Saving a meeting returns at once and sets `aiNotesStatus` to `pending`; notes are generated afterwards without a request from the user.
 - **AC-2:** A transcript with fewer than 20 usable words becomes `skipped` and no provider request is made.
 - **AC-3:** The text sent to the model contains the lines as `[mm:ss] You|Others: text`, and leaves out error lines, empty lines and filler-only lines.
 - **AC-4:** A valid answer from the model is stored and the status becomes `ready`.
@@ -181,4 +181,10 @@ Cancelling a run, re-sending only the failed parts, separating "You" and "Others
 
 ## Open questions
 
-- Which Groq model and what free limit? To be measured first and written in D-019.
+- None. The model was measured (D-019).
+
+## Notes on the implementation
+
+- Work is found by a single worker through the status columns (D-022). `POST /meetings/:id/notes` and `/transcribe` set the status and wake the worker.
+- The default model is `qwen/qwen3.8-27b`. Its free limit (8,000 tokens a minute) is why parts are at most 9,000 characters (`NOTES_MAX_PART_CHARS`) and why `ask` sends at most 9,000 characters of transcript (`ASK_MAX_CONTEXT_CHARS`).
+- Extra settings: `GROQ_CHAT_MODEL`, `CHAT_TIMEOUT_MS`, `CHAT_RETRY_DELAY_MS`, `NOTES_CHUNK_MINUTES`, `NOTES_MAX_PART_CHARS`, `ASK_PER_MINUTE`, `ASK_MAX_CONTEXT_CHARS`, `RETRANSCRIBE_RETRY_SECONDS`, `RETRANSCRIBE_MAX_RETRIES`, `WORKER_POLL_MS`.

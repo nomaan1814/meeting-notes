@@ -19,7 +19,7 @@ export class TranscriptLineDto {
   sequence: number;
 
   @IsIn(['mic', 'system'])
-  track: 'mic' | 'system';
+  track: 'mic' | 'system'; // uploads from the app never use 'mixed'
 
   @IsNumber()
   @Min(0)

@@ -67,6 +67,52 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(1)
   MAX_AUDIO_BYTES: number = 500000000;
+
+  /** The model that writes notes and answers questions */
+  @IsString()
+  @IsNotEmpty()
+  GROQ_CHAT_MODEL: string = 'qwen/qwen3.8-27b';
+
+  @IsInt()
+  @Min(1)
+  CHAT_TIMEOUT_MS: number = 60000;
+
+  /** Waiting time before the one retry of a failed notes request */
+  @IsInt()
+  @Min(0)
+  CHAT_RETRY_DELAY_MS: number = 10000;
+
+  @IsInt()
+  @Min(1)
+  NOTES_CHUNK_MINUTES: number = 10;
+
+  /** A part of a long transcript is never longer than this many characters */
+  @IsInt()
+  @Min(1000)
+  NOTES_MAX_PART_CHARS: number = 9000;
+
+  @IsInt()
+  @Min(1)
+  ASK_PER_MINUTE: number = 20;
+
+  /** The part of the transcript sent with a question is never longer than this many characters */
+  @IsInt()
+  @Min(1000)
+  ASK_MAX_CONTEXT_CHARS: number = 9000;
+
+  /** Waiting time before a part of a saved recording is sent again */
+  @IsInt()
+  @Min(0)
+  RETRANSCRIBE_RETRY_SECONDS: number = 20;
+
+  @IsInt()
+  @Min(0)
+  RETRANSCRIBE_MAX_RETRIES: number = 5;
+
+  /** How often the background worker looks for notes and transcriptions to do. 0 turns it off (for tests). */
+  @IsInt()
+  @Min(0)
+  WORKER_POLL_MS: number = 2000;
 }
 
 /** Checks the environment and fills in defaults. Throws, naming the bad variables, if it is wrong. */

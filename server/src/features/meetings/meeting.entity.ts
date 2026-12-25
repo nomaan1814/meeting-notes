@@ -29,6 +29,25 @@ export class Meeting {
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
+  /** The notes written by the AI. See docs/specs/meeting-notes-and-ask.md */
+  @Column({ type: 'varchar', length: 12, default: 'pending' })
+  aiNotesStatus: 'pending' | 'generating' | 'ready' | 'failed' | 'skipped';
+
+  @Column({ type: 'jsonb', nullable: true })
+  aiNotes: object | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  aiNotesGeneratedAt: Date | null;
+
+  @Column({ type: 'varchar', length: 12, default: 'ready' })
+  transcriptStatus: 'ready' | 'missing' | 'transcribing' | 'failed';
+
+  @Column({ type: 'integer', nullable: true })
+  transcribeDone: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  transcribeTotal: number | null;
+
   /** Set when the meeting is in the trash */
   @Column({ type: 'timestamptz', nullable: true })
   deletedAt: Date | null;

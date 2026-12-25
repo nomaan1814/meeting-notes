@@ -1,13 +1,13 @@
-import type { Track } from '../../shared/types';
+import type { LiveTrack } from '../../shared/types';
 
 export type Reply =
-  | { type: 'transcript'; sequence: number; track: Track; text: string }
-  | { type: 'error'; sequence: number | null; track: Track | null; code: string; message: string };
+  | { type: 'transcript'; sequence: number; track: LiveTrack; text: string }
+  | { type: 'error'; sequence: number | null; track: LiveTrack | null; code: string; message: string };
 
-const TRACK_BYTE: Record<Track, number> = { mic: 0, system: 1 };
+const TRACK_BYTE: Record<LiveTrack, number> = { mic: 0, system: 1 };
 
 /** One chunk as the backend expects it: 1 byte track, 4 bytes sequence, then the audio */
-export function encodeFrame(track: Track, sequence: number, pcm: Buffer): Buffer {
+export function encodeFrame(track: LiveTrack, sequence: number, pcm: Buffer): Buffer {
   const header = Buffer.alloc(5);
   header.writeUInt8(TRACK_BYTE[track], 0);
   header.writeUInt32BE(sequence, 1);
@@ -72,7 +72,7 @@ export class TranscriptionClient {
     });
   }
 
-  send(track: Track, sequence: number, pcm: Buffer): void {
+  send(track: LiveTrack, sequence: number, pcm: Buffer): void {
     this.socket?.send(encodeFrame(track, sequence, pcm));
   }
 

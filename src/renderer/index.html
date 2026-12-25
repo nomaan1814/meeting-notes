@@ -92,21 +92,58 @@
           <button id="delete-meeting">Delete</button>
         </header>
         <audio id="player" controls></audio>
-        <div id="meeting-bookmarks" class="chips"></div>
-        <div class="columns">
-          <div class="wide">
-            <h2><label for="meeting-notes">Your notes</label></h2>
-            <textarea id="meeting-notes" rows="6"></textarea>
-            <h2>Summary</h2>
-            <p class="empty">AI summary, decisions and action items are coming soon.</p>
-            <h2>Transcript</h2>
-            <p id="no-transcript" class="empty">No transcript for this meeting.</p>
-            <div id="meeting-transcript" class="transcript"></div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" role="tab" data-tab="tab-notes">Notes</button>
+          <button class="tab" role="tab" data-tab="tab-transcript">Transcript</button>
+          <button class="tab" role="tab" data-tab="tab-ask">Ask</button>
+        </div>
+
+        <div id="tab-notes" class="tab-panel">
+          <div id="ai-status" class="status-card" hidden>
+            <span id="ai-status-text"></span>
+            <span id="ai-spinner" class="spinner" hidden></span>
+            <button id="ai-retry" hidden>Try again</button>
           </div>
-          <div class="narrow">
-            <h2>Ask about this meeting</h2>
-            <p class="empty">Available after transcription is added.</p>
+          <div id="ai-notes" hidden>
+            <div class="toolbar">
+              <button id="copy-notes">Copy notes</button>
+              <button id="regen-notes">Regenerate</button>
+            </div>
+            <div class="card">
+              <h2>Summary</h2>
+              <p id="ai-summary"></p>
+            </div>
+            <div class="grid">
+              <div class="card" id="card-points"><h2>Key points</h2><ul id="ai-points"></ul></div>
+              <div class="card" id="card-decisions"><h2>Decisions</h2><ul id="ai-decisions"></ul></div>
+            </div>
+            <div class="card" id="card-actions"><h2>Action items</h2><div id="ai-actions"></div></div>
+            <div class="card" id="card-questions"><h2>Open questions</h2><ul id="ai-questions"></ul></div>
           </div>
+          <h2><label for="meeting-notes">Your notes</label></h2>
+          <textarea id="meeting-notes" rows="5"></textarea>
+          <div id="meeting-bookmarks" class="chips"></div>
+        </div>
+
+        <div id="tab-transcript" class="tab-panel" hidden>
+          <div id="transcript-banner" class="status-card" hidden>
+            <span id="transcript-banner-text"></span>
+            <span id="transcribe-spinner" class="spinner" hidden></span>
+            <button id="transcribe-again" hidden>Transcribe again</button>
+          </div>
+          <div id="transcribe-progress" class="progress" hidden><div id="transcribe-bar"></div></div>
+          <p id="no-transcript" class="empty">No transcript for this meeting.</p>
+          <div id="meeting-transcript" class="transcript"></div>
+        </div>
+
+        <div id="tab-ask" class="tab-panel" hidden>
+          <div id="chat" class="chat" aria-live="polite"></div>
+          <div id="suggestions" class="chips"></div>
+          <form id="ask-form" class="ask-form">
+            <textarea id="ask-input" rows="2" maxlength="1000" placeholder="Ask anything about this meeting" aria-label="Your question"></textarea>
+            <button id="ask-send" type="submit">Ask</button>
+          </form>
         </div>
       </div>
     </section>

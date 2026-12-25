@@ -139,22 +139,36 @@ Why: Undo for a wrong click, and "delete forever" really removes the data. The u
 Cost: Audio of deleted meetings stays on disk for up to 2 days (plus up to an hour).
 
 ## D-019: Notes are written by the backend with a Groq chat model, automatically, in English
-Date: 2026-12-25 · Status: Proposed
+Date: 2026-12-25 · Status: Accepted
 
-Decision: Notes are generated on the backend when a meeting is saved, one at a time, with a Groq chat model (default `llama-3.3-70b-versatile`; the final model is chosen after a measurement with a script, like D-013), and stored as JSON in the meeting. Long transcripts are noted in parts of about 10 minutes and joined by a last request. Notes are always in English (the user's choice).
+Decision: Notes are generated on the backend when a meeting is saved, one at a time, with a Groq chat model (default `qwen/qwen3.8-27b`, chosen by a measurement, see below), and stored as JSON in the meeting. Long transcripts are noted in parts of about 10 minutes and joined by a last request. Notes are always in English (the user's choice).
 Why: The Groq key already exists; running on the backend means other clients get notes too and the app does not have to stay open. The user chose automatic notes in English.
-Cost: Uses the Groq free limit (it is shared with transcription). Notes can fail or be late when the limit is reached, so the status and a Try again button exist. The transcript is sent to Groq.
+Measurement (2026-12-25, `scripts/check-chat.mjs`, an invented 4-minute transcript with an injected instruction): `llama-3.3-70b-versatile` and `llama-3.1-8b-instant` answer 404 for this key (no longer served). `openai/gpt-oss-20b` worked but spent about 1,900 answer tokens (reasoning). `openai/gpt-oss-120b` worked but listed one action item twice. `qwen/qwen3.8-27b` was fastest (about 1.4 s), used about 480 answer tokens, wrote the cleanest notes, and ignored the injected instruction, so it is the default. All three models allow 8,000 tokens a minute and 100 requests a day on the free plan. Because of the token limit, a part of a transcript is at most 9,000 characters (`NOTES_MAX_PART_CHARS`), and a failed request waits as long as the provider's `retry-after` says before its one retry. The model can be changed with `GROQ_CHAT_MODEL` (models come and go).
+Cost: Uses the Groq free limit (it is shared with transcription; chat is about 100 requests a day: a short meeting needs 1, a long one up to 4, and each question 1). Notes can fail or be late when the limit is reached, so the status and a Try again button exist. The transcript is sent to Groq.
 
 ## D-020: "Ask" works on one meeting and the backend keeps no conversation
-Date: 2026-12-25 · Status: Proposed
+Date: 2026-12-25 · Status: Accepted
 
 Decision: `POST /meetings/:id/ask` answers from the meeting's notes and transcript. The app sends the last messages each time; nothing about the conversation is stored. For long transcripts the best-matching parts are chosen by shared words, not by embeddings.
 Why: Smallest thing that works and stores no extra personal data. Embeddings and a vector index (for asking across all meetings) are a larger step for later.
 Cost: Word matching can miss a part that uses different words than the question. Chats are lost when the screen is closed.
 
 ## D-021: Transcribing a saved recording again uses the mixed file and one shared queue
-Date: 2026-12-25 · Status: Proposed
+Date: 2026-12-25 · Status: Accepted
 
 Decision: The backend can transcribe a meeting's saved WAV again (`POST /meetings/:id/transcribe`). The saved file has the microphone and the meeting audio mixed in one track, so the new lines have track `mixed` ("Recording"), without "You" and "Others". The work runs in the same one-at-a-time queue as notes, skips silent parts like the app does (D-012), waits and retries a part that hits the provider's limit, and replaces the old transcript only when all parts are done.
 Why: Recordings made while the backend was down (the 29-minute one) would otherwise stay without text forever. One queue keeps us inside the free limit.
 Cost: A long recording takes minutes (about 1,740 audio seconds for 29 minutes, against a free budget of about 1,800 per hour). The speaker labels are lost for re-runs. The audio is sent to Groq again.
+
+## D-022: Background work is found in the database, not passed between features
+Date: 2026-12-25 · Status: Accepted
+
+Decision: Notes and re-transcription are jobs marked by status columns on the meeting (`aiNotesStatus`, `transcriptStatus`). One worker (`JobRunner`) looks for them, one at a time, every 2 seconds, and straight after a request that creates one. Saving a meeting only sets the status; it does not call the notes feature.
+Why: Keeps the `meetings` and `notes` features from importing each other. A restart loses nothing, because the work is in the database. One worker keeps us inside the free limits.
+Cost: Up to 2 seconds before a job starts. Only one backend process may run (two would both pick the same job); a queue such as BullMQ would be needed to scale out.
+
+## D-023: The AI notes are stored as `aiNotes`, apart from the user's own `notes`
+Date: 2026-12-25 · Status: Accepted
+
+Decision: The meeting has `notes` (text the user types) and `aiNotes` (JSON from the model, with `aiNotesStatus`).
+Why: `notes` was already the user's text; reusing the name would have overwritten what people wrote.

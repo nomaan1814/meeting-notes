@@ -5,7 +5,10 @@ export interface AudioSources {
   system: boolean; // what you hear: the others in a meeting
 }
 
-export type Track = 'mic' | 'system';
+/** The two tracks of a live recording */
+export type LiveTrack = 'mic' | 'system';
+/** A transcript line can also come from a saved recording transcribed again, with both tracks mixed */
+export type Track = LiveTrack | 'mixed';
 
 /** One piece of the transcript: what one track said in one 30-second window */
 export interface TranscriptLine {
@@ -31,19 +34,52 @@ export interface MeetingInput {
   bookmarks: number[]; // seconds from the start
 }
 
+export type AiNotesStatus = 'pending' | 'generating' | 'ready' | 'failed' | 'skipped';
+export type MeetingTranscriptStatus = 'ready' | 'missing' | 'transcribing' | 'failed';
+
+/** The notes written by the AI */
+export interface AiNotes {
+  title: string;
+  summary: string;
+  keyPoints: string[];
+  decisions: Array<{ text: string; at: number | null }>;
+  actionItems: Array<{
+    task: string;
+    owner: string | null;
+    due: string | null;
+    at: number | null;
+  }>;
+  openQuestions: string[];
+}
+
 /** A meeting as shown in lists */
 export interface Meeting extends MeetingInput {
   id: string;
   createdAt: string; // ISO date
   seconds: number;
+  aiNotesStatus: AiNotesStatus;
+  transcriptStatus: MeetingTranscriptStatus;
+  /** While "transcribe again" runs */
+  transcribeDone?: number;
+  transcribeTotal?: number;
   /** Meetings in the trash only: when it was deleted and when it will be removed for good */
   deletedAt?: string;
   purgeAt?: string;
 }
 
-export interface MeetingWithAudio extends Meeting {
+/** A meeting with its transcript and AI notes, without the audio */
+export interface MeetingDetails extends Meeting {
   transcript: TranscriptLine[];
+  aiNotes: AiNotes | null;
+}
+
+export interface MeetingWithAudio extends MeetingDetails {
   wav: Uint8Array<ArrayBuffer>;
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
 }
 
 export interface User {
@@ -84,6 +120,14 @@ export interface MeetingsApi {
   /** Newest first. `search` looks in titles, notes and transcripts. */
   list(search?: string): Promise<Meeting[]>;
   get(id: string): Promise<MeetingWithAudio>;
+  /** Like get, without the audio. Cheap enough to repeat every few seconds. */
+  details(id: string): Promise<MeetingDetails>;
+  /** Write the AI notes again */
+  generateNotes(id: string): Promise<void>;
+  /** Transcribe the saved audio again (the notes follow) */
+  transcribeAgain(id: string): Promise<void>;
+  /** Ask a question about the meeting. `history` is the earlier messages of this chat. */
+  ask(id: string, question: string, history: ChatMessage[]): Promise<string>;
   update(id: string, changes: Partial<Pick<MeetingInput, 'title' | 'notes'>>): Promise<void>;
   /** Moves to the trash */
   remove(id: string): Promise<void>;

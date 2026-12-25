@@ -76,3 +76,15 @@ Tests that need Postgres run when `TEST_DATABASE_URL` points to an empty test da
 ```
 TEST_DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/meeting_notes_test npm run check
 ```
+
+
+## AI notes, Ask, and transcribing again
+
+After a meeting is saved, the backend writes notes from its transcript (one request at a time, in English). `POST /meetings/:id/notes` writes them again, `POST /meetings/:id/transcribe` transcribes the saved audio again, and `POST /meetings/:id/ask` answers a question about the meeting. See `docs/specs/meeting-notes-and-ask.md`.
+
+To compare chat models yourself (it uses an invented transcript, and your key is read from `.env` by Node, never printed):
+
+```
+npm run build
+node --env-file=.env scripts/check-chat.mjs [model ...]
+```

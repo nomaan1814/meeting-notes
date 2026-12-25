@@ -18,6 +18,11 @@ export interface MeetingSummary {
   bookmarks: number[];
   seconds: number;
   createdAt: string;
+  aiNotesStatus: string;
+  transcriptStatus: string;
+  /** Progress of "transcribe again", while it runs */
+  transcribeDone?: number;
+  transcribeTotal?: number;
   /** Only meetings in the trash have these */
   deletedAt?: string;
   purgeAt?: string;
@@ -26,11 +31,13 @@ export interface MeetingSummary {
 export interface MeetingDetails extends MeetingSummary {
   transcript: Array<{
     sequence: number;
-    track: 'mic' | 'system';
+    track: 'mic' | 'system' | 'mixed';
     startSeconds: number;
     text: string;
     error?: string;
   }>;
+  /** The notes written by the AI (the user's own notes are `notes`) */
+  aiNotes: object | null;
 }
 
 /** "100%" must find "100%", not everything */
@@ -79,6 +86,11 @@ export class MeetingsService {
             audioFileName: fileName,
             createdAt,
             deletedAt: null,
+            // "ready" only if some line has words. The AI notes are written afterwards by the notes feature.
+            transcriptStatus: data.transcript.some((l) => !l.error && l.text.trim())
+              ? 'ready'
+              : 'missing',
+            aiNotesStatus: 'pending',
           }),
         );
         if (data.transcript.length) {
@@ -131,6 +143,7 @@ export class MeetingsService {
     if (!meeting) throw new NotFoundException();
     return {
       ...this.summary(meeting),
+      aiNotes: meeting.aiNotes,
       transcript: meeting.lines.map((l) => ({
         sequence: l.sequence,
         track: l.track,
@@ -221,10 +234,18 @@ export class MeetingsService {
       bookmarks: m.bookmarks,
       seconds: m.seconds,
       createdAt: m.createdAt.toISOString(),
+      aiNotesStatus: m.aiNotesStatus,
+      transcriptStatus: m.transcriptStatus,
+      ...(m.transcriptStatus === 'transcribing'
+        ? { transcribeDone: m.transcribeDone ?? 0, transcribeTotal: m.transcribeTotal ?? 0 }
+        : {}),
       ...(m.deletedAt
         ? {
             deletedAt: m.deletedAt.toISOString(),
-            purgeAt: purgeAt(m.deletedAt, this.config.get('TRASH_DAYS', { infer: true })).toISOString(),
+            purgeAt: purgeAt(
+              m.deletedAt,
+              this.config.get('TRASH_DAYS', { infer: true }),
+            ).toISOString(),
           }
         : {}),
     };

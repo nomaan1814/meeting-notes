@@ -18,17 +18,40 @@ export interface TestApp {
 }
 
 /** The whole backend, on a random port, with its own audio folder and a clean database */
-export async function startApp(env: Record<string, string> = {}): Promise<TestApp> {
+export interface StartOptions {
+  /** Stands in for the chat model */
+  chatFetch?: unknown;
+  /** Stands in for the speech-to-text service */
+  groqFetch?: unknown;
+  logger?: import('@nestjs/common').LoggerService;
+  /** Empty the tables first (default). A second app in the same test must not do this. */
+  clean?: boolean;
+}
+
+export async function startApp(
+  env: Record<string, string> = {},
+  options: StartOptions = {},
+): Promise<TestApp> {
   const audioDir = fs.mkdtempSync(path.join(os.tmpdir(), 'meeting-notes-audio-'));
   Object.assign(process.env, {
     GROQ_API_KEY: 'test-key',
     DATABASE_URL: testDatabaseUrl,
     JWT_SECRET: 'j'.repeat(40),
     AUDIO_DIR: audioDir,
+    WORKER_POLL_MS: '0', // tests start the worker themselves
+    CHAT_RETRY_DELAY_MS: '0',
+    RETRY_DELAY_MS: '0',
+    RETRANSCRIBE_RETRY_SECONDS: '0',
     ...env,
   });
   const { AppModule } = await import('../../src/app.module.js');
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const { CHAT_FETCH } = await import('../../src/providers/groq/index.js');
+  const { HTTP_FETCH } = await import('../../src/features/transcription/http-fetch.js');
+  let builder = Test.createTestingModule({ imports: [AppModule] });
+  if (options.chatFetch) builder = builder.overrideProvider(CHAT_FETCH).useValue(options.chatFetch);
+  if (options.groqFetch) builder = builder.overrideProvider(HTTP_FETCH).useValue(options.groqFetch);
+  if (options.logger) builder = builder.setLogger(options.logger);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication();
   app.useWebSocketAdapter(new WsAdapter(app));
   app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
@@ -36,7 +59,7 @@ export async function startApp(env: Record<string, string> = {}): Promise<TestAp
   const { port } = app.getHttpServer().address();
 
   const { DataSource } = await import('typeorm');
-  await app.get(DataSource).query('TRUNCATE users CASCADE');
+  if (options.clean !== false) await app.get(DataSource).query('TRUNCATE users CASCADE');
 
   return {
     app,
@@ -66,6 +89,22 @@ export function wavFile(seconds: number): Buffer {
   header.write('data', 36);
   header.writeUInt32LE(data.length, 40);
   return Buffer.concat([header, data]);
+}
+
+/** 16 kHz mono 16-bit WAV made of 30-second windows: loud (speech) or silent */
+export function windowsWav(loud: boolean[]): Buffer {
+  const parts = loud.map((isLoud) => {
+    const pcm = Buffer.alloc(30 * 32000);
+    if (isLoud)
+      for (let i = 0; i < pcm.length / 2; i++)
+        pcm.writeInt16LE(Math.round(5000 * Math.sin((2 * Math.PI * 440 * i) / 16000)), i * 2);
+    return pcm;
+  });
+  const data = Buffer.concat(parts);
+  const wav = wavFile(0);
+  wav.writeUInt32LE(36 + data.length, 4);
+  wav.writeUInt32LE(data.length, 40);
+  return Buffer.concat([wav, data]);
 }
 
 export interface Account {
@@ -127,3 +166,5 @@ export const sampleMeeting = (overrides: object = {}) => ({
   ],
   ...overrides,
 });
+
+export const signupFor = signup;

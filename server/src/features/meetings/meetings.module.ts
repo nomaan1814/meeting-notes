@@ -38,6 +38,7 @@ const HOUR_MS = 60 * 60 * 1000;
   ],
   controllers: [MeetingsController],
   providers: [MeetingsService, AudioStorage],
+  exports: [AudioStorage],
 })
 export class MeetingsModule implements OnModuleInit, OnModuleDestroy {
   private timer: ReturnType<typeof setInterval> | undefined;

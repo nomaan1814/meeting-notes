@@ -1,5 +1,5 @@
 import { BYTES_PER_SECOND, CHUNK_SECONDS } from '../../shared/audio';
-import type { Track, TranscriptLine, TranscriptStatus } from '../../shared/types';
+import type { LiveTrack, TranscriptLine, TranscriptStatus } from '../../shared/types';
 import type { AudioWindow } from '../audio/recorder';
 import type { Reply, TranscriptionClient } from './client';
 import { hasSpeech, isEcho } from './silence';
@@ -9,7 +9,7 @@ const MIN_BYTES = BYTES_PER_SECOND;
 /** The backend gives up on Groq after 55 s and may retry once, so wait a little longer than that */
 const FINISH_TIMEOUT_MS = 70_000;
 
-const TRACKS: Track[] = ['mic', 'system'];
+const TRACKS: LiveTrack[] = ['mic', 'system'];
 
 interface Options {
   client: Pick<TranscriptionClient, 'isOpen' | 'connect' | 'send' | 'close' | 'onReply' | 'onClose'>;
@@ -68,7 +68,7 @@ export class LiveTranscription {
 
     this.options.client.close();
     return [...this.lines].sort(
-      (a, b) => a.sequence - b.sequence || TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track),
+      (a, b) => a.sequence - b.sequence || TRACKS.indexOf(a.track as LiveTrack) - TRACKS.indexOf(b.track as LiveTrack),
     );
   }
 
@@ -152,7 +152,7 @@ export class LiveTranscription {
   private failAllWaiting(message: string): void {
     for (const [key, startSeconds] of this.waiting) {
       const [sequence, track] = key.split(':');
-      this.addLine({ sequence: Number(sequence), startSeconds, track: track as Track, text: '', error: message });
+      this.addLine({ sequence: Number(sequence), startSeconds, track: track as LiveTrack, text: '', error: message });
     }
     this.waiting.clear();
     this.onIdle?.();
